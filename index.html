@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Расписание</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:wght@500;600;700&display=swap">
+<style>
+/* Если приложение виджета закрывает верх плашками, увеличьте --top (например, 28px) */
+:root{--top:0px;--bg:#faf9f5;--card:#fff;--ink:#141413;--mut:#73726c;--line:#e8e6dc;--chip:#efede4;
+--coral:#d97757;--tint:#f8e6de;--sand:#f1e7cf;--sandtx:#8a6a1f;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#262624;--card:#30302e;--ink:#faf9f5;--mut:#a3a29a;--line:#3d3d3a;--chip:#34332f;
+--coral:#e08a6b;--tint:#43302a;--sand:#473f2a;--sandtx:#e2c477;color-scheme:dark}}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{height:100%;display:flex;flex-direction:column;padding:calc(var(--top) + 2.4vmin) 3.2vmin 2.2vmin}
+.hello{display:none;align-items:center;gap:2vmin;margin-bottom:2vmin}
+@media (min-height:300px){.hello{display:flex}}
+.hello svg{width:7vmin;height:7vmin;max-width:34px;max-height:34px;flex:0 0 auto}
+.hello .hi{font-family:"Lora",Georgia,serif;font-weight:600;font-size:clamp(15px,5vmin,24px);line-height:1.15}
+.hello .sub{color:var(--mut);font-size:clamp(11px,3vmin,14px);margin-top:1px}
+.hello .date{margin-left:auto;color:var(--mut);font-size:clamp(11px,3vmin,14px);white-space:nowrap}
+#panel{position:relative;flex:0 0 auto;display:flex;flex-direction:column;gap:4px;padding:1.4vmin 2vmin 1.8vmin;border-radius:16px;overflow:hidden;
+background:var(--card);border:1px solid var(--line);font-size:clamp(12px,4vmin,19px)}
+.line{display:grid;grid-template-columns:6.2em 1fr auto;align-items:center;gap:.6em;min-width:0}
+.tag{font-size:.68em;font-weight:600;text-align:center;padding:.22em .3em;border-radius:999px;white-space:nowrap}
+.tag.lesson{background:var(--tint);color:var(--coral)}
+.tag.break{background:var(--sand);color:var(--sandtx)}
+.tag.idle{background:var(--chip);color:var(--mut)}
+.tag.next{border:1px solid var(--line);color:var(--mut)}
+.txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:"Lora",Georgia,serif;font-weight:700}
+.line.next .txt{font-family:"Inter",sans-serif;font-weight:500;color:var(--mut);font-size:.92em}
+.line em{font-style:normal;font-weight:600;color:var(--coral);white-space:nowrap;font-variant-numeric:tabular-nums}
+.line.next em{color:var(--mut);font-weight:500;font-size:.92em}
+#bar{position:absolute;left:0;bottom:0;height:3px;background:var(--coral);border-radius:0 3px 3px 0}
+.tabs{flex:0 0 auto;display:flex;gap:2px;padding:2px;margin:1.6vmin 0 1.2vmin;border-radius:999px;background:var(--chip)}
+.tabs button{flex:1;font:inherit;font-size:clamp(11px,3.2vmin,15px);font-weight:500;padding:.25em 0;border:0;border-radius:999px;
+background:transparent;color:var(--mut);position:relative}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.tabs button.today::after{content:"";position:absolute;top:1px;right:5px;width:5px;height:5px;border-radius:50%;background:var(--coral)}
+#list{flex:1;min-height:0;display:flex;flex-direction:column}
+.row{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:1.5em 1fr auto auto;align-items:center;gap:.4em;
+padding:0 .6em 0 .4em;border-top:1px solid var(--line);font-size:clamp(11px,3.6vmin,17px);overflow:hidden}
+.row:first-child{border-top:0}
+.n{font-family:"Lora",Georgia,serif;font-weight:600;color:var(--mut)}
+.s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.s::before{content:"";display:inline-block;width:.5em;height:.5em;border-radius:50%;background:var(--c);margin-right:.55em;vertical-align:.05em}
+.r{color:var(--mut);background:var(--chip);font-size:.8em;font-weight:500;white-space:nowrap;padding:.1em .55em;border-radius:999px}
+.r:empty{display:none}
+.row.cur .r{background:var(--card);color:var(--coral)}
+.t{color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.88em}
+.row.past{opacity:.42}
+.row.cur{background:var(--tint);border-radius:10px;border-top-color:transparent;box-shadow:inset 3px 0 0 var(--coral)}
+.row.cur + .row{border-top-color:transparent}
+.row.cur .n,.row.cur .t{color:var(--coral);font-weight:600}
+.row.cur .s{font-weight:600}
+.row.cur::after{content:"";position:absolute;left:3px;bottom:0;height:2px;width:var(--p);background:var(--coral)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hello" id="hello"></div>
+  <div id="panel"></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="list"></div>
+</div>
+<script>
+const SHORT = ["Пн","Вт","Ср","Чт","Пт"];
+const BELLS = [["08:00","08:40"],["08:50","09:30"],["09:50","10:30"],["10:50","11:30"],["11:40","12:20"],["12:30","13:10"],["13:20","14:00"]];
+const SCHEDULE = [
+  ["Разговоры о важном","Литература","Физика","Вероятность и статистика","Физ-ра","Технология","Англ. яз."],
+  ["География","Алгебра","Англ. яз.","История","Геометрия","ОБЗР"],
+  ["Алгебра","Алгебра","Русский язык","Информатика","История","Русский язык","Химия"],
+  ["География","Музыка","Биология","Химия","Физ-ра","Лит. чтение","Англ. яз."],
+  ["Русский язык","Геометрия","Биология","Физика","История"]
+];
+// кабинеты по дням и урокам (пустой список или "" = не указан)
+const ROOMS = [
+  ["34","34","11","18","30","19","33"],
+  ["38","17","33","28","29","34"],
+  ["26","26","34","19","17","34","29"],
+  ["38","22","15","28","30","34","33"],
+  ["34","24","15","11","17"]
+];
+const room = (d, i) => (ROOMS[d] && ROOMS[d][i]) ? `${ROOMS[d][i]} к.` : "";
+const withRoom = (d, i) => SCHEDULE[d][i] + (room(d, i) ? ` · ${room(d, i)}` : "");
+// цвет точки предмета (мягкие, «землистые» тона): можно менять
+const COLORS = [
+  [/алгебр|геометр|вероятн/i, "#6a8caf"],
+  [/физик|информат/i, "#5aa5a0"],
+  [/хими|биолог|географ/i, "#8a9a6b"],
+  [/русск|литер|лит\./i, "#c0607a"],
+  [/истор|обзр/i, "#c9a24d"],
+  [/англ/i, "#9b7fb8"],
+  [/физ-ра|технолог/i, "#d97757"],
+  [/музык/i, "#b8704f"]
+];
+const color = n => (COLORS.find(c => c[0].test(n)) || [0, "#a3a29a"])[1];
+const mins = t => { const [h, m] = t.split(":"); return +h * 60 + +m; };
+const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? b : c;
+const BACK_AFTER = 30000;
+let view = null, lastTouch = 0;
+
+function autoDay() { const wd = (new Date().getDay() + 6) % 7; return wd > 4 ? 0 : wd; }
+
+// первый урок следующего учебного дня
+function tomorrow(wd) {
+  const d = wd >= 4 ? 0 : wd + 1;
+  return { tag: SHORT[d], kind: "next", txt: `1 · ${withRoom(d, 0)}`, right: BELLS[0][0] };
+}
+
+// что сейчас и что дальше (всегда по реальному времени)
+function info(now) {
+  const wd = (now.getDay() + 6) % 7;
+  const cur = now.getHours() * 60 + now.getMinutes();
+  if (wd > 4) return { now: { tag: "Выходной", kind: "idle", txt: "Уроков нет", right: "", prog: 0 }, next: tomorrow(4) };
+  const L = SCHEDULE[wd];
+  const first = mins(BELLS[0][0]), last = mins(BELLS[L.length - 1][1]);
+  const nextLesson = i => i < L.length
+    ? { tag: "Дальше", kind: "next", txt: `${i + 1} · ${withRoom(wd, i)}`, right: BELLS[i][0] }
+    : tomorrow(wd);
+  const idx = L.findIndex((_, i) => cur >= mins(BELLS[i][0]) && cur < mins(BELLS[i][1]));
+  if (idx >= 0) {
+    const a = mins(BELLS[idx][0]), b = mins(BELLS[idx][1]);
+    return { now: { tag: `Урок ${idx + 1}`, kind: "lesson", txt: withRoom(wd, idx), right: `ещё ${b - cur} мин`, prog: (cur - a) / (b - a) }, next: nextLesson(idx + 1) };
+  }
+  if (cur < first) return { now: { tag: "До уроков", kind: "idle", txt: "Уроки ещё не начались", right: `через ${first - cur} мин`, prog: 0 }, next: nextLesson(0) };
+  if (cur >= last) return { now: { tag: "Конец", kind: "idle", txt: "Уроки окончены", right: "", prog: 0 }, next: tomorrow(wd) };
+  const nx = L.findIndex((_, i) => mins(BELLS[i][0]) > cur);
+  const a = mins(BELLS[nx - 1][1]), b = mins(BELLS[nx][0]);
+  return { now: { tag: "Перемена", kind: "break", txt: `до ${BELLS[nx][0]}`, right: `ещё ${b - cur} мин`, prog: (cur - a) / (b - a) }, next: nextLesson(nx) };
+}
+
+const line = (o, cls) => `<div class="line ${cls}"><b class="tag ${o.kind}">${o.tag}</b><span class="txt">${o.txt}</span><em>${o.right}</em></div>`;
+
+const SPARK = `<svg viewBox="0 0 24 24"><g stroke="#d97757" stroke-width="2.6" stroke-linecap="round"><path d="M12 2.5v19M2.5 12h19M5.3 5.3l13.4 13.4M18.7 5.3L5.3 18.7"/></g></svg>`;
+
+function hello(now) {
+  const wd = (now.getDay() + 6) % 7;
+  const cur = now.getHours() * 60 + now.getMinutes();
+  const h = now.getHours();
+  const hi = h < 5 ? "Доброй ночи" : h < 11 ? "Доброе утро" : h < 17 ? "Добрый день" : "Добрый вечер";
+  let sub;
+  if (wd > 4) sub = "Хороших выходных";
+  else {
+    const L = SCHEDULE[wd], last = mins(BELLS[L.length - 1][1]);
+    const left = L.filter((_, i) => mins(BELLS[i][1]) > cur).length;
+    sub = cur >= last ? "Уроки на сегодня закончились"
+      : `Осталось ${left} ${plural(left, "урок", "урока", "уроков")} · до ${BELLS[L.length - 1][1]}`;
+  }
+  const date = now.toLocaleDateString("ru-RU", { weekday: "short", day: "numeric", month: "short" });
+  return `${SPARK}<div><div class="hi">${hi}</div><div class="sub">${sub}</div></div><div class="date">${date}</div>`;
+}
+
+function render() {
+  const now = new Date();
+  const wd = (now.getDay() + 6) % 7;
+  const cur = now.getHours() * 60 + now.getMinutes();
+  if (view === null) view = autoDay();
+  if (view !== autoDay() && Date.now() - lastTouch > BACK_AFTER) view = autoDay();
+  const isToday = wd <= 4 && view === wd;
+  const lessons = SCHEDULE[view];
+
+  document.getElementById("hello").innerHTML = hello(now);
+
+  const i = info(now);
+  const pct = Math.round(Math.max(0, Math.min(1, i.now.prog)) * 100);
+  document.getElementById("panel").innerHTML = line(i.now, "now") + line(i.next, "next") + (pct ? `<i id="bar" style="width:${pct}%"></i>` : "");
+
+  document.getElementById("tabs").innerHTML = SHORT.map((s, k) =>
+    `<button data-i="${k}" class="${k === view ? "on" : ""} ${k === wd ? "today" : ""}">${s}</button>`).join("");
+
+  document.getElementById("list").innerHTML = lessons.map((name, k) => {
+    const [s, e] = BELLS[k], a = mins(s), b = mins(e);
+    const isCur = isToday && cur >= a && cur < b;
+    const past = isToday && cur >= b;
+    const p = isCur ? Math.round((cur - a) / (b - a) * 100) : 0;
+    return `<div class="row ${isCur ? "cur" : ""} ${past ? "past" : ""}" style="--c:${color(name)};--p:${p}%">
+      <span class="n">${k + 1}</span><span class="s">${name}</span><span class="r">${room(view, k)}</span><span class="t">${s}–${e}</span></div>`;
+  }).join("");
+}
+
+function go(i) { view = Math.max(0, Math.min(4, i)); lastTouch = Date.now(); render(); }
+
+document.getElementById("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (b) go(+b.dataset.i);
+});
+
+let x0 = null;
+document.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+document.addEventListener("touchend", e => {
+  if (x0 === null) return;
+  const dx = e.changedTouches[0].clientX - x0;
+  x0 = null;
+  if (Math.abs(dx) > 50) go(view + (dx < 0 ? 1 : -1));
+}, { passive: true });
+
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+render();
+setInterval(render, 15000);
+</script>
+</body>
+</html>
