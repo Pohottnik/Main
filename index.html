@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Расписание уроков</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#eef2f7;--card:#fff;--ink:#14213d;--dim:#6b7a90;--line:#d6dde8;--mark:#ffd84d;--marktxt:#14213d;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1626;--card:#18223a;--ink:#e8eefc;--dim:#8c9ab5;--line:#2a3652;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1626;--card:#18223a;--ink:#e8eefc;--dim:#8c9ab5;--line:#2a3652;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:480px;margin:0 auto;padding:16px 16px 32px}
+h1{font-size:15px;font-weight:500;color:var(--dim);margin:4px 0 10px}
+.now{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:14px}
+.now b{display:block;font-size:22px;line-height:1.25;font-weight:700}
+.now span{display:block;margin-top:6px;color:var(--dim);font-size:15px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1;font:inherit;font-size:15px;font-weight:500;padding:10px 0;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--dim);position:relative}
+.tabs button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tabs button.today::after{content:"";position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--mark)}
+.list{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.row{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:8px;padding:13px 16px;border-top:1px solid var(--line);font-size:17px}
+.row:first-child{border-top:0}
+.row .n{color:var(--dim);font-size:15px}
+.row .t{color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row.past{opacity:.45}
+.row.cur{background:var(--mark);color:var(--marktxt);font-weight:700}
+.row.cur .n,.row.cur .t{color:var(--marktxt)}
+.bar{grid-column:1/4;height:4px;border-radius:2px;background:rgba(20,33,61,.18);overflow:hidden;margin-top:2px}
+.bar i{display:block;height:100%;background:var(--marktxt)}
+.empty{padding:24px 16px;color:var(--dim);text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="date"></h1>
+  <div class="now"><b id="nowTitle"></b><span id="nowSub"></span></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="list" id="list"></div>
+</main>
+<script>
+const DAYS = ["Понедельник","Вторник","Среда","Четверг","Пятница","Суббота","Воскресенье"];
+const SHORT = ["Пн","Вт","Ср","Чт","Пт"];
+const BELLS = [["08:00","08:40"],["08:50","09:30"],["09:50","10:30"],["10:50","11:30"],["11:40","12:20"],["12:30","13:10"],["13:20","14:00"]];
+const SCHEDULE = [
+  ["Разговоры о важном (каб. 34)","Литература","Физика","Вероятность и статистика","Физ-ра","Технология","Англ. яз."],
+  ["География","Геометрия","Англ. яз.","Алгебра","История","ОБЗР"],
+  ["Алгебра","Алгебра","Русский язык","Информатика","История","Русский язык","Химия"],
+  ["География","Музыка","Биология","Химия","Физ-ра","Лит. чтение","Англ. яз."],
+  ["Русский язык","Геометрия","Биология","Физика","История"]
+];
+const mins = t => { const [h, m] = t.split(":"); return +h * 60 + +m; };
+const plural = n => n % 10 === 1 && n % 100 !== 11 ? "минута" : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? "минуты" : "минут";
+const left = n => n + " " + plural(n);
+
+let view = null;
+
+function render() {
+  const now = new Date();
+  const wd = (now.getDay() + 6) % 7;
+  const cur = now.getHours() * 60 + now.getMinutes();
+  const weekend = wd > 4;
+  if (view === null) view = weekend ? 0 : wd;
+  const isToday = !weekend && view === wd;
+  const lessons = SCHEDULE[view];
+
+  document.getElementById("date").textContent =
+    now.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
+
+  document.getElementById("tabs").innerHTML = SHORT.map((s, i) =>
+    `<button data-i="${i}" class="${i === view ? "on" : ""} ${i === wd ? "today" : ""}">${s}</button>`).join("");
+
+  let title = DAYS[view], sub = "";
+  if (weekend) { title = "Сегодня выходной"; sub = "Показан понедельник"; }
+  else if (!isToday) { sub = lessons.length + " уроков"; }
+  else {
+    const first = mins(BELLS[0][0]);
+    const last = mins(BELLS[lessons.length - 1][1]);
+    const idx = lessons.findIndex((_, i) => cur >= mins(BELLS[i][0]) && cur < mins(BELLS[i][1]));
+    if (idx >= 0) { title = lessons[idx]; sub = "До конца урока " + left(mins(BELLS[idx][1]) - cur); }
+    else if (cur < first) { title = "Уроки ещё не начались"; sub = "Первый урок через " + left(first - cur); }
+    else if (cur >= last) { title = "Уроки закончились"; sub = "Хорошего вечера"; }
+    else {
+      const nx = lessons.findIndex((_, i) => mins(BELLS[i][0]) > cur);
+      title = "Перемена"; sub = lessons[nx] + " через " + left(mins(BELLS[nx][0]) - cur);
+    }
+  }
+  document.getElementById("nowTitle").textContent = title;
+  document.getElementById("nowSub").textContent = sub;
+
+  document.getElementById("list").innerHTML = lessons.map((name, i) => {
+    const [s, e] = BELLS[i], a = mins(s), b = mins(e);
+    const isCur = isToday && cur >= a && cur < b;
+    const past = isToday && cur >= b;
+    const pct = isCur ? Math.round((cur - a) / (b - a) * 100) : 0;
+    return `<div class="row ${isCur ? "cur" : ""} ${past ? "past" : ""}">
+      <span class="n">${i + 1}</span><span>${name}</span><span class="t">${s}–${e}</span>
+      ${isCur ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ""}</div>`;
+  }).join("");
+}
+
+document.getElementById("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (b) { view = +b.dataset.i; render(); }
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+render();
+setInterval(render, 15000);
+</script>
+</body>
+</html>
