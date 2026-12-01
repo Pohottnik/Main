@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Расписание</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;700;800&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;color:#e9fbff;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+font-family:"Exo 2",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+background:radial-gradient(70% 60% at 100% 0%,rgba(255,61,154,.16),transparent 70%),radial-gradient(70% 60% at 0% 100%,rgba(0,229,255,.14),transparent 70%),#05060b}
+#app{height:100%;display:flex;flex-direction:column;padding:2.2vmin 3vmin 2vmin}
+header{flex:0 0 auto;display:flex;align-items:center;gap:2vmin}
+#status{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(13px,4.4vmin,22px);font-weight:800;
+color:#fff;text-shadow:0 0 10px rgba(0,229,255,.8)}
+#status span{font-weight:500;color:#7fe9ff;margin-left:.35em;text-shadow:none}
+.tabs{display:flex;gap:3px;flex:0 0 auto}
+.tabs button{font:inherit;font-size:clamp(11px,3.3vmin,16px);font-weight:700;padding:.28em .55em;border-radius:7px;
+background:transparent;color:#6f8fa0;border:1px solid rgba(255,255,255,.12);position:relative}
+.tabs button.on{color:#fff;border-color:#ff3d9a;box-shadow:0 0 10px rgba(255,61,154,.65),inset 0 0 8px rgba(255,61,154,.35);text-shadow:0 0 8px #ff3d9a}
+.tabs button.today::after{content:"";position:absolute;top:-2px;right:-2px;width:6px;height:6px;border-radius:50%;background:#00ffc3;box-shadow:0 0 8px #00ffc3}
+.day{flex:0 0 auto;height:3px;border-radius:2px;background:rgba(255,255,255,.08);margin:1.6vmin 0 1.4vmin;overflow:visible}
+.day i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#00e5ff,#ff3d9a);box-shadow:0 0 10px rgba(0,229,255,.9)}
+#list{flex:1;min-height:0;display:flex;flex-direction:column;gap:3px}
+.row{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:1.8em 1fr auto;align-items:center;gap:.5em;
+padding:0 .7em 0 .45em;border-radius:8px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);
+font-size:clamp(11px,3.8vmin,18px);overflow:hidden}
+.n{width:1.5em;height:1.5em;border-radius:5px;border:1px solid var(--c);color:var(--c);display:flex;align-items:center;justify-content:center;
+font-size:.8em;font-weight:800;text-shadow:0 0 8px var(--c);box-shadow:0 0 8px -3px var(--c)}
+.s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;color:#dff6ff}
+.t{color:#7a97a6;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.88em;font-weight:500}
+.row.past{opacity:.32}
+.row.cur{background:rgba(255,255,255,.05);border-color:var(--c);box-shadow:0 0 14px -2px var(--c),inset 0 0 14px -8px var(--c)}
+.row.cur .s{color:#fff;font-weight:800;text-shadow:0 0 10px var(--c)}
+.row.cur .t{color:var(--c);text-shadow:0 0 8px var(--c)}
+.row.cur::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:var(--p);background:var(--c);box-shadow:0 0 10px var(--c);border-radius:0 2px 0 0}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><div id="status"></div><div class="tabs" id="tabs"></div></header>
+  <div class="day"><i id="dayBar"></i></div>
+  <div id="list"></div>
+</div>
+<script>
+const SHORT = ["Пн","Вт","Ср","Чт","Пт"];
+const DAYS = ["Понедельник","Вторник","Среда","Четверг","Пятница"];
+const BELLS = [["08:00","08:40"],["08:50","09:30"],["09:50","10:30"],["10:50","11:30"],["11:40","12:20"],["12:30","13:10"],["13:20","14:00"]];
+const SCHEDULE = [
+  ["Разговоры о важном (34 к.)","Литература","Физика","Вероятность и статистика","Физ-ра","Технология","Англ. яз."],
+  ["География","Геометрия","Англ. яз.","Алгебра","История","ОБЗР"],
+  ["Алгебра","Алгебра","Русский язык","Информатика","История","Русский язык","Химия"],
+  ["География","Музыка","Биология","Химия","Физ-ра","Лит. чтение","Англ. яз."],
+  ["Русский язык","Геометрия","Биология","Физика","История"]
+];
+// неоновый цвет предмета: можно менять
+const COLORS = [
+  [/алгебр|геометр|вероятн/i, "#4d8dff"],
+  [/физик/i, "#00e5ff"],
+  [/информат/i, "#00ffc3"],
+  [/хими|биолог|географ/i, "#39ff88"],
+  [/русск|литер|лит\./i, "#ff3d9a"],
+  [/истор|обзр/i, "#ffd400"],
+  [/англ/i, "#b45cff"],
+  [/физ-ра|технолог/i, "#ff7a1a"],
+  [/музык/i, "#ff4dff"]
+];
+const color = n => (COLORS.find(c => c[0].test(n)) || [0, "#7f8cff"])[1];
+const mins = t => { const [h, m] = t.split(":"); return +h * 60 + +m; };
+const BACK_AFTER = 30000;
+let view = null, lastTouch = 0;
+
+function autoDay() { const wd = (new Date().getDay() + 6) % 7; return wd > 4 ? 0 : wd; }
+
+function render() {
+  const now = new Date();
+  const wd = (now.getDay() + 6) % 7;
+  const cur = now.getHours() * 60 + now.getMinutes();
+  const weekend = wd > 4;
+  if (view === null) view = autoDay();
+  if (view !== autoDay() && Date.now() - lastTouch > BACK_AFTER) view = autoDay();
+  const isToday = !weekend && view === wd;
+  const lessons = SCHEDULE[view];
+  const first = mins(BELLS[0][0]), last = mins(BELLS[lessons.length - 1][1]);
+
+  document.getElementById("tabs").innerHTML = SHORT.map((s, i) =>
+    `<button data-i="${i}" class="${i === view ? "on" : ""} ${i === wd ? "today" : ""}">${s}</button>`).join("");
+
+  let st = DAYS[view];
+  if (weekend) st = `Выходной<span>показан Пн</span>`;
+  else if (isToday) {
+    const idx = lessons.findIndex((_, i) => cur >= mins(BELLS[i][0]) && cur < mins(BELLS[i][1]));
+    if (idx >= 0) st = `${lessons[idx]}<span>ещё ${mins(BELLS[idx][1]) - cur} мин</span>`;
+    else if (cur < first) st = `Урок 1<span>через ${first - cur} мин</span>`;
+    else if (cur >= last) st = `Уроки окончены<span>отдыхай</span>`;
+    else {
+      const nx = lessons.findIndex((_, i) => mins(BELLS[i][0]) > cur);
+      st = `Перемена<span>${nx + 1} урок через ${mins(BELLS[nx][0]) - cur} мин</span>`;
+    }
+  }
+  document.getElementById("status").innerHTML = st;
+
+  const pct = isToday ? Math.max(0, Math.min(100, (cur - first) / (last - first) * 100)) : 0;
+  document.getElementById("dayBar").style.width = pct + "%";
+
+  document.getElementById("list").innerHTML = lessons.map((name, i) => {
+    const [s, e] = BELLS[i], a = mins(s), b = mins(e);
+    const isCur = isToday && cur >= a && cur < b;
+    const past = isToday && cur >= b;
+    const p = isCur ? Math.round((cur - a) / (b - a) * 100) : 0;
+    return `<div class="row ${isCur ? "cur" : ""} ${past ? "past" : ""}" style="--c:${color(name)};--p:${p}%">
+      <span class="n">${i + 1}</span><span class="s">${name}</span><span class="t">${s}–${e}</span></div>`;
+  }).join("");
+}
+
+function go(i) { view = Math.max(0, Math.min(4, i)); lastTouch = Date.now(); render(); }
+
+document.getElementById("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (b) go(+b.dataset.i);
+});
+
+let x0 = null;
+document.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+document.addEventListener("touchend", e => {
+  if (x0 === null) return;
+  const dx = e.changedTouches[0].clientX - x0;
+  x0 = null;
+  if (Math.abs(dx) > 50) go(view + (dx < 0 ? 1 : -1));
+}, { passive: true });
+
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+render();
+setInterval(render, 15000);
+</script>
+</body>
+</html>
