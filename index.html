@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Расписание</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:wght@500;600;700&display=swap">
+<style>
+/* Если приложение виджета закрывает верх плашками, увеличьте --top (например, 28px) */
+:root{--top:0px;--bg:#faf9f5;--card:#fff;--ink:#141413;--mut:#73726c;--line:#e8e6dc;--chip:#efede4;
+--coral:#d97757;--tint:#f8e6de;--sand:#f1e7cf;--sandtx:#8a6a1f;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#262624;--card:#30302e;--ink:#faf9f5;--mut:#a3a29a;--line:#3d3d3a;--chip:#34332f;
+--coral:#e08a6b;--tint:#43302a;--sand:#473f2a;--sandtx:#e2c477;color-scheme:dark}}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{height:100%;display:flex;flex-direction:column;padding:calc(var(--top) + 2.4vmin) 3.2vmin 2.2vmin}
+.hello{flex:0 0 auto;display:flex;align-items:center;gap:2vmin;margin-bottom:1.8vmin;min-width:0}
+.hello svg{width:5.5vmin;height:5.5vmin;max-width:34px;max-height:34px;flex:0 0 auto}
+.hello .ht{flex:1;min-width:0;display:flex;align-items:baseline;gap:.5em;white-space:nowrap;overflow:hidden}
+.hello .hi{font-family:"Lora",Georgia,serif;font-weight:600;font-size:clamp(14px,4.4vmin,24px);line-height:1.15;flex:0 0 auto}
+.hello .sub{color:var(--mut);font-size:clamp(11px,3vmin,14px);overflow:hidden;text-overflow:ellipsis}
+.hello .date{display:none;margin-left:auto;color:var(--mut);font-size:clamp(11px,3vmin,14px);white-space:nowrap}
+@media (min-height:300px){
+  .hello svg{width:7vmin;height:7vmin}
+  .hello .ht{flex-direction:column;align-items:flex-start;gap:1px}
+  .hello .hi{font-size:clamp(15px,5vmin,24px)}
+  .hello .date{display:block}
+}
+#panel{position:relative;flex:0 0 auto;display:flex;flex-direction:column;gap:4px;padding:1.4vmin 2vmin 1.8vmin;border-radius:16px;overflow:hidden;
+background:var(--card);border:1px solid var(--line);font-size:clamp(12px,4vmin,19px)}
+.line{display:grid;grid-template-columns:6.2em 1fr auto;align-items:center;gap:.6em;min-width:0}
+.tag{font-size:.68em;font-weight:600;text-align:center;padding:.22em .3em;border-radius:999px;white-space:nowrap}
+.tag.lesson{background:var(--tint);color:var(--coral)}
+.tag.break{background:var(--sand);color:var(--sandtx)}
+.tag.idle{background:var(--chip);color:var(--mut)}
+.tag.next{border:1px solid var(--line);color:var(--mut)}
+.txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:"Lora",Georgia,serif;font-weight:700}
+.line.next .txt{font-family:"Inter",sans-serif;font-weight:500;color:var(--mut);font-size:.92em}
+.line em{font-style:normal;font-weight:600;color:var(--coral);white-space:nowrap;font-variant-numeric:tabular-nums}
+.line.next em{color:var(--mut);font-weight:500;font-size:.92em}
+#bar{position:absolute;left:0;bottom:0;height:3px;background:var(--coral);border-radius:0 3px 3px 0}
+.tabs{flex:0 0 auto;display:flex;gap:2px;padding:2px;margin:1.6vmin 0 1.2vmin;border-radius:999px;background:var(--chip)}
+.tabs button{flex:1;font:inherit;font-size:clamp(11px,3.2vmin,15px);font-weight:500;padding:.25em 0;border:0;border-radius:999px;
+background:transparent;color:var(--mut);position:relative}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.tabs button.gone:not(.on){opacity:.45}
+.tabs button.today::after{content:"";position:absolute;top:1px;right:5px;width:5px;height:5px;border-radius:50%;background:var(--coral)}
+#list{flex:1;min-height:0;display:flex;flex-direction:column}
+.row{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:1.5em 1fr auto auto;align-items:center;gap:.4em;
+padding:0 .6em 0 .4em;border-top:1px solid var(--line);font-size:clamp(11px,3.6vmin,17px);overflow:hidden}
+.row:first-child{border-top:0}
+.n{font-family:"Lora",Georgia,serif;font-weight:600;color:var(--mut)}
+.s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.s::before{content:"";display:inline-block;width:.5em;height:.5em;border-radius:50%;background:var(--c);margin-right:.55em;vertical-align:.05em}
+.b{font-style:normal;font-weight:500;font-size:.8em;padding:.1em .55em;border-radius:999px;white-space:nowrap;color:var(--mut);background:var(--chip)}
+.b:empty{display:none}
+.t{color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.88em}
+.row.past{opacity:.42}
+.row.past .s{text-decoration:line-through;text-decoration-thickness:1px}
+.row.past .n{color:var(--coral);font-family:"Inter",sans-serif}
+.row.cur{background:var(--tint);border-radius:10px;border-top-color:transparent;box-shadow:inset 3px 0 0 var(--coral)}
+.row.cur + .row{border-top-color:transparent}
+.row.cur .n,.row.cur .t{color:var(--coral);font-weight:600}
+.row.cur .s{font-weight:600}
+.row.cur .b{background:var(--card);color:var(--coral)}
+.row.cur::after{content:"";position:absolute;left:3px;bottom:0;height:2px;width:var(--p);background:var(--coral)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hello" id="hello"></div>
+  <div id="panel"></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="list"></div>
+</div>
+<script>
+const SHORT = ["Пн","Вт","Ср","Чт","Пт"];
+const BELLS = [["08:00","08:40"],["08:50","09:30"],["09:50","10:30"],["10:50","11:30"],["11:40","12:20"],["12:30","13:10"],["13:20","14:00"]];
+const SCHEDULE = [
+  ["Разговоры о важном","Литература","Физика","Вероятность и статистика","Физ-ра","Технология","Англ. яз."],
+  ["География","Алгебра","Англ. яз.","История","Геометрия","ОБЗР"],
+  ["Алгебра","Алгебра","Русский язык","Информатика","История","Русский язык","Химия"],
+  ["География","Музыка","Биология","Химия","Физ-ра","Лит. чтение","Англ. яз."],
+  ["Русский язык","Геометрия","Биология","Физика","История"]
+];
+// кабинеты по дням и урокам
+const ROOMS = [
+  ["34","34","11","18","30","19","33"],
+  ["38","17","33","28","29","34"],
+  ["26","26","34","19","17","34","29"],
+  ["38","22","15","28","30","34","33"],
+  ["34","24","15","11","17"]
+];
+// приветствия по времени суток: [с какой минуты суток, текст] — можно менять
+const GREET = [[0, "Доброй ночи"], [6 * 60, "Доброе утро"], [7 * 60 + 30, "Добрый день"], [17 * 60, "Добрый вечер"], [22 * 60, "Доброй ночи"]];
+
+// цвет точки предмета (мягкие, «землистые» тона): можно менять
+const COLORS = [
+  [/алгебр|геометр|вероятн/i, "#6a8caf"],
+  [/физик|информат/i, "#5aa5a0"],
+  [/хими|биолог|географ/i, "#8a9a6b"],
+  [/русск|литер|лит\./i, "#c0607a"],
+  [/истор|обзр/i, "#c9a24d"],
+  [/англ/i, "#9b7fb8"],
+  [/физ-ра|технолог/i, "#d97757"],
+  [/музык/i, "#b8704f"]
+];
+const color = n => (COLORS.find(c => c[0].test(n)) || [0, "#a3a29a"])[1];
+const mins = t => { const [h, m] = t.split(":"); return +h * 60 + +m; };
+const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? b : c;
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const wdOf = d => (d.getDay() + 6) % 7;
+const curMin = d => d.getHours() * 60 + d.getMinutes();
+const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const lastEnd = wd => mins(BELLS[SCHEDULE[wd].length - 1][1]);
+const BACK_AFTER = 30000;
+let view = null, lastTouch = 0;
+
+const plan = date => {
+  const wd = wdOf(date);
+  return wd > 4 ? [] : SCHEDULE[wd].map((name, i) => ({ name, room: (ROOMS[wd] && ROOMS[wd][i]) || "" }));
+};
+const withRoom = p => p.name + (p.room ? ` · ${p.room} к.` : "");
+
+function nextSchoolDay(d) { let x = addDays(d, 1); while (wdOf(x) > 4) x = addDays(x, 1); return x; }
+// какой день показывать по умолчанию: сегодня, а после последнего урока и на выходных — следующий учебный
+function baseDate(now) { const wd = wdOf(now); return (wd < 5 && curMin(now) < lastEnd(wd)) ? now : nextSchoolDay(now); }
+// неделя считается от понедельника той недели, которую показываем
+function dateFor(v, now) { const b = baseDate(now); return addDays(b, v - wdOf(b)); }
+
+// что сейчас и что дальше (всегда по реальному времени)
+function info(now) {
+  const wd = wdOf(now), cur = curMin(now);
+  const nd = nextSchoolDay(now);
+  const diff = Math.round((dayStart(nd) - dayStart(now)) / 864e5);
+  const tmr = () => ({ tag: diff === 1 ? "Завтра" : SHORT[wdOf(nd)], kind: "next", txt: `1 · ${withRoom(plan(nd)[0])}`, right: BELLS[0][0] });
+  if (wd > 4) return { now: { tag: "Выходной", kind: "idle", txt: "Уроков нет", right: "", prog: 0 }, next: tmr() };
+  const P = plan(now), last = lastEnd(wd), first = mins(BELLS[0][0]);
+  const nextLesson = i => i < P.length
+    ? { tag: "Дальше", kind: "next", txt: `${i + 1} · ${withRoom(P[i])}`, right: BELLS[i][0] }
+    : tmr();
+  const idx = P.findIndex((_, i) => cur >= mins(BELLS[i][0]) && cur < mins(BELLS[i][1]));
+  if (idx >= 0) {
+    const a = mins(BELLS[idx][0]), b = mins(BELLS[idx][1]);
+    return { now: { tag: `Урок ${idx + 1}`, kind: "lesson", txt: withRoom(P[idx]), right: `ещё ${b - cur} мин`, prog: (cur - a) / (b - a) }, next: nextLesson(idx + 1) };
+  }
+  if (cur < first) return { now: { tag: "До уроков", kind: "idle", txt: "Уроки ещё не начались", right: `через ${first - cur} мин`, prog: 0 }, next: nextLesson(0) };
+  if (cur >= last) return { now: { tag: "Конец", kind: "idle", txt: "Уроки окончены", right: "", prog: 0 }, next: tmr() };
+  const nx = P.findIndex((_, i) => mins(BELLS[i][0]) > cur);
+  const a = mins(BELLS[nx - 1][1]), b = mins(BELLS[nx][0]);
+  return { now: { tag: "Перемена", kind: "break", txt: `до ${BELLS[nx][0]}`, right: `ещё ${b - cur} мин`, prog: (cur - a) / (b - a) }, next: nextLesson(nx) };
+}
+
+const line = (o, cls) => `<div class="line ${cls}"><b class="tag ${o.kind}">${o.tag}</b><span class="txt">${o.txt}</span><em>${o.right}</em></div>`;
+
+const SPARK = `<svg viewBox="0 0 24 24"><g stroke="#d97757" stroke-width="2.6" stroke-linecap="round"><path d="M12 2.5v19M2.5 12h19M5.3 5.3l13.4 13.4M18.7 5.3L5.3 18.7"/></g></svg>`;
+
+// приветствие и пожелание по времени суток и ситуации
+function hello(now, kind) {
+  const wd = wdOf(now), cur = curMin(now);
+  const hi = GREET.filter(g => cur >= g[0]).pop()[1];
+  const pick = a => a[(now.getDate() + now.getHours()) % a.length];
+  const first = mins(BELLS[0][0]);
+  let wish;
+  if (cur >= 22 * 60 || cur < 6 * 60) wish = "Спокойной ночи!";
+  else if (wd > 4) wish = pick(["Хороших выходных!", "Отдыхай и набирайся сил!"]);
+  else if (kind === "lesson") wish = pick(["Удачи на уроке!", "Ты справишься!"]);
+  else if (kind === "break") wish = "Хорошей перемены!";
+  else if (cur < first) wish = pick(["Удачи в школе!", "Хорошего учебного дня!", "Не опоздай, удачи!"]);
+  else wish = wd === 4 ? "Отличных выходных!" : pick(["Хорошо отдохни!", "Не забудь про домашку", "Хорошего вечера!"]);
+  let left = 0;
+  if (wd <= 4 && cur < lastEnd(wd)) left = SCHEDULE[wd].filter((_, i) => mins(BELLS[i][1]) > cur).length;
+  const sub = wish + (left ? ` · осталось ${left} ${plural(left, "урок", "урока", "уроков")}` : "");
+  const date = now.toLocaleDateString("ru-RU", { weekday: "short", day: "numeric", month: "short" });
+  return `${SPARK}<div class="ht"><div class="hi">${hi}</div><div class="sub">${sub}</div></div><div class="date">${date}</div>`;
+}
+
+function render() {
+  const now = new Date();
+  const wd = wdOf(now), cur = curMin(now);
+  const auto = wdOf(baseDate(now));
+  if (view === null) view = auto;
+  if (view !== auto && Date.now() - lastTouch > BACK_AFTER) view = auto;
+  const date = dateFor(view, now);
+  const P = plan(date);
+  // день уже прошёл целиком / сегодня / ещё впереди
+  const rel = ymd(date) < ymd(now) ? -1 : ymd(date) === ymd(now) ? 0 : 1;
+
+  const i = info(now);
+  document.getElementById("hello").innerHTML = hello(now, i.now.kind);
+  const pct = Math.round(Math.max(0, Math.min(1, i.now.prog)) * 100);
+  document.getElementById("panel").innerHTML = line(i.now, "now") + line(i.next, "next") + (pct ? `<i id="bar" style="width:${pct}%"></i>` : "");
+
+  document.getElementById("tabs").innerHTML = SHORT.map((s, k) => {
+    const gone = ymd(dateFor(k, now)) < ymd(now);
+    return `<button data-i="${k}" class="${k === view ? "on" : ""} ${gone ? "gone" : ""} ${k === wd ? "today" : ""}">${s}</button>`;
+  }).join("");
+
+  document.getElementById("list").innerHTML = P.map((p, k) => {
+    const [s, e] = BELLS[k], a = mins(s), b = mins(e);
+    const isCur = rel === 0 && cur >= a && cur < b;
+    const past = rel < 0 || (rel === 0 && cur >= b);
+    const pr = isCur ? Math.round((cur - a) / (b - a) * 100) : 0;
+    return `<div class="row ${isCur ? "cur" : ""} ${past ? "past" : ""}" style="--c:${color(p.name)};--p:${pr}%">`
+      + `<span class="n">${past ? "✓" : k + 1}</span><span class="s">${p.name}</span><span class="b">${p.room ? p.room + " к." : ""}</span><span class="t">${s}–${e}</span></div>`;
+  }).join("");
+}
+
+function go(i) { view = Math.max(0, Math.min(4, i)); lastTouch = Date.now(); render(); }
+
+document.getElementById("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (b) go(+b.dataset.i);
+});
+
+let x0 = null;
+document.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+document.addEventListener("touchend", e => {
+  if (x0 === null) return;
+  const dx = e.changedTouches[0].clientX - x0;
+  x0 = null;
+  if (Math.abs(dx) > 50) go(view + (dx < 0 ? 1 : -1));
+}, { passive: true });
+
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+render();
+setInterval(render, 15000);
+</script>
+</body>
+</html>
